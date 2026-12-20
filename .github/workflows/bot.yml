@@ -24,4 +24,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WATCH: "XAUUSD:1h,4h;BTCUSDT:1h,4h;SOLUSDT:1h,4h"
           EVENT_LOOKBACK: "2"
-        run: python bot.py
+        run: python bot.py--test
