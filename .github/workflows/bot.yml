@@ -2,26 +2,53 @@ name: Trend line signal bot
 
 on:
   schedule:
-    - cron: "3 * * * *"
-  workflow_dispatch: {}
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Rejim: run (oddiy), test, backtest, report"
+        type: choice
+        default: run
+        options:
+          - run
+          - test
+          - backtest
+          - report
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signal-bot
+  cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: actions/cache@v4
-        with:
-          path: state.json
-          key: state-${{ github.run_id }}
-          restore-keys: state-
-      - name: Signalni tekshirish
+
+      - name: Bot
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           WATCH: "XAUUSD:1h,4h;BTCUSDT:1h,4h;SOLUSDT:1h,4h"
-          EVENT_LOOKBACK: "2"
+          MODE: ${{ inputs.mode == 'run' && '' || inputs.mode }}
         run: python bot.py
+
+      - name: Holat va jurnalni saqlash
+        run: |
+          git config user.name "signal-bot"
+          git config user.email "signal-bot@users.noreply.github.com"
+          if [ -f state.json ]; then git add state.json; fi
+          if [ -f journal.csv ]; then git add journal.csv; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "update state"
+            git pull --rebase
+            git push
+          fi
